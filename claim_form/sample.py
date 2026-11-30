@@ -8,7 +8,7 @@ SAMPLE_CLAIM = {
     "dept": "EPPP",
     "month": 10,
     "year": 2026,
-    "vehicle_no": "DBS 2580",
+    "vehicle_no": "ABC 1234",
     "vehicle_model": "HONDA",
     "vehicle_type": "motorcycle",
     "travel": [

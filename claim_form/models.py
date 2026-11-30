@@ -84,6 +84,11 @@ class Claim:
         return config.MONTHS[self.month - 1]
 
     @property
+    def month_ending(self) -> str:
+        """Month and year as printed on the form, e.g. "NOVEMBER 2026"."""
+        return f"{self.month_name} {self.year}"
+
+    @property
     def total_km(self) -> Decimal:
         return sum((t.distance for t in self.travel), ZERO)
 

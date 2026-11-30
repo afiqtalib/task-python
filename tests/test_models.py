@@ -17,6 +17,7 @@ def test_sample_totals(sample):
     assert claim.misc_total == Decimal("75.00")
     assert claim.total_claim == Decimal("100.50")
     assert claim.month_name == "OCTOBER"
+    assert claim.month_ending == "OCTOBER 2026"
     assert claim.filename == "DBT_Claim_MUHAMMAD_102026.pdf"
 
 

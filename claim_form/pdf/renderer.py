@@ -199,7 +199,7 @@ def _letterhead(pen: Pen, claim: Claim) -> None:
 
     left = (("NAME :", claim.name), ("DEPT :", claim.dept))
     right = (
-        ("MONTH ENDING :", claim.month_name),
+        ("MONTH ENDING :", claim.month_ending),
         ("VEHICLE NO :", claim.vehicle_no),
         ("VEHICLE MODEL :", claim.vehicle_model),
     )

@@ -20,7 +20,7 @@ def test_sample_pdf_content(sample):
     p1 = pages[0]
     for expected in [
         "DBT TECHNOLOGIES SDN BHD", "(Co. No. 1061917-U)", "TRAVELLING & ENTERTAINMENT CLAIM FORM",
-        "NAME :", "MUHAMMAD", "DEPT :", "EPPP", "MONTH ENDING :", "OCTOBER", "VEHICLE NO :", "DBS 2580",
+        "NAME :", "MUHAMMAD", "DEPT :", "EPPP", "MONTH ENDING :", "OCTOBER 2026", "VEHICLE NO :", "ABC 1234",
         "VEHICLE MODEL :", "HONDA", "27/10/2026", "29/10/2026",
         "Office > Institut Latihan Dewan Bandaraya Kuala Lumpur > Office", "Office > Menara DBKL 3 > Office",
         "0900 H", "1800 H", "32KM", "19KM", "TOTAL (KM) TRAVELLED", "51 KM",
