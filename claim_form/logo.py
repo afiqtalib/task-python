@@ -5,7 +5,7 @@ three middle rows are joined by a bar. The proportions were fitted pixel by
 pixel to the logo printed on the original claim form.
 
 Units are arbitrary "logo units", origin at the centre, y pointing down.
-Used by both the PDF renderer and the web page (header + favicon).
+Used by the PDF renderer, the web page (header, company picker, favicon) and the app icon.
 """
 from __future__ import annotations
 

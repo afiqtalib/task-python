@@ -4,18 +4,22 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Claim Form · DBT Technologies</title>
+	<title>Claim Form</title>
 	<link rel="icon" type="image/svg+xml" href="{{ url_for('logo_svg') }}">
 	<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 
-<body>
+{%- macro company_logo(c) -%}
+{{ url_for('static', filename=c.logo) if c.logo else url_for('logo_svg') }}
+{%- endmacro %}
+
+<body data-view="company">
 	<header class="topbar">
 		<div class="brand">
-			<img class="brand-mark" src="{{ url_for('logo_svg') }}" alt="" width="38" height="36">
+			<img class="brand-mark" id="brand-logo" src="{{ url_for('logo_svg') }}" alt="" width="38" height="36">
 			<div>
 				<div class="brand-title">Claim</div>
-				<div class="brand-sub">DBT Technologies Sdn Bhd</div>
+				<div class="brand-sub" id="brand-sub">Travelling &amp; Entertainment</div>
 			</div>
 		</div>
 		<div class="topbar-actions">
@@ -31,13 +35,50 @@
 	</header>
 
 	<ol class="stepper" aria-label="Progress">
-		<li class="step is-active" data-step="1"><span class="step-no">1</span>Fill in claim</li>
-		<li class="step" data-step="2"><span class="step-no">2</span>Review generated claim</li>
-		<li class="step" data-step="3"><span class="step-no">3</span>Attach proofs, merge &amp; download</li>
+		<li class="step is-active" data-step="1"><span class="step-no">1</span>Select company</li>
+		<li class="step" data-step="2"><span class="step-no">2</span>Fill in claim</li>
+		<li class="step" data-step="3"><span class="step-no">3</span>Review generated claim</li>
+		<li class="step" data-step="4"><span class="step-no">4</span>Attach proofs, merge &amp; download</li>
 	</ol>
+
+	<!-- Step 1: company ---------------------------------------------------------- -->
+	<section class="company-picker" id="company-picker" aria-labelledby="h-company">
+		<div class="card">
+			<header class="card-head">
+				<div class="card-title">
+					<span class="badge" aria-hidden="true">1</span>
+					<div>
+						<h2 id="h-company">Select company</h2>
+						<p class="muted">Which company is this claim for? Its name and logo are printed on the form.</p>
+					</div>
+				</div>
+				<button type="button" class="btn btn-ghost btn-sm" id="btn-company-back" hidden>Back to claim</button>
+			</header>
+			<div class="company-list">
+				{% for c in cfg.companies %}
+				<button type="button" class="company-card" data-company="{{ c.key }}" aria-pressed="false">
+					<span class="company-logo"><img src="{{ company_logo(c) }}" alt=""></span>
+					<span class="company-name">{{ c.name }}</span>
+					<span class="company-reg">{{ c.regNo }}</span>
+				</button>
+				{% endfor %}
+			</div>
+			<p class="section-error" data-error-for="company" hidden></p>
+		</div>
+	</section>
 
 	<main class="layout">
 		<form id="claim-form" class="form-col" novalidate autocomplete="off">
+
+			<!-- Selected company ---------------------------------------------- -->
+			<section class="card company-bar" aria-label="Company">
+				<span class="company-logo"><img id="company-logo" src="{{ url_for('logo_svg') }}" alt=""></span>
+				<div class="company-bar-text">
+					<p class="muted">Claim for</p>
+					<p><strong id="company-name"></strong> <span class="muted" id="company-reg"></span></p>
+				</div>
+				<button type="button" class="btn btn-secondary btn-sm" id="btn-company-change">Change company</button>
+			</section>
 
 			<!-- Claimant ------------------------------------------------------ -->
 			<section class="card" aria-labelledby="h-claimant">
@@ -231,12 +272,12 @@
 		</aside>
 	</main>
 
-	<!-- Step 2 + 3: review, attach proofs, merge & download -------------------- -->
+	<!-- Step 3 + 4: review, attach proofs, merge & download -------------------- -->
 	<section class="result" id="result" hidden aria-labelledby="h-result">
 		<div class="card">
 			<header class="card-head">
 				<div class="card-title">
-					<span class="badge" aria-hidden="true">2</span>
+					<span class="badge" aria-hidden="true">3</span>
 					<div>
 						<h2 id="h-result">Review generated claim</h2>
 						<p class="muted" id="result-meta"></p>
@@ -261,7 +302,7 @@
 		<div class="card" aria-labelledby="h-attach">
 			<header class="card-head">
 				<div class="card-title">
-					<span class="badge" aria-hidden="true">3</span>
+					<span class="badge" aria-hidden="true">4</span>
 					<div>
 						<h2 id="h-attach">Attach proofs</h2>
 						<p class="muted">Medical bills, receipts, parking tickets… They are added after the claim pages,

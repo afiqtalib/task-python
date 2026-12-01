@@ -5,6 +5,7 @@ import pytest
 from pypdf import PdfReader
 
 from app import create_app
+from claim_form import config
 
 
 @pytest.fixture
@@ -19,6 +20,16 @@ def test_index_renders(client):
     assert res.status_code == 200
     body = res.get_data(as_text=True)
     assert "Load sample data" in body and "Generate claim" in body and "Merge &amp; download" in body
+
+
+def test_index_offers_every_company_with_its_logo(client):
+    body = client.get("/").get_data(as_text=True)
+    for company in config.COMPANIES:
+        assert f'data-company="{company.key}"' in body
+        assert company.name in body and company.reg_no in body
+        logo_url = f"/static/{company.logo}" if company.logo else "/logo.svg"
+        assert f'<span class="company-logo"><img src="{logo_url}" alt=""></span>' in body
+        assert client.get(logo_url).status_code == 200
 
 
 def test_logo_svg(client):
@@ -53,6 +64,14 @@ def test_generate_validation_errors(client, sample):
     res = client.post("/api/generate", data={"payload": json.dumps(sample)})
     assert res.status_code == 422
     assert set(res.get_json()["errors"]) == {"name", "misc.0.amount"}
+
+
+@pytest.mark.parametrize("url", ["/api/generate", "/api/merge"])
+def test_company_must_be_selected(client, sample, url):
+    del sample["company"]
+    res = client.post(url, data={"payload": json.dumps(sample)})
+    assert res.status_code == 422
+    assert set(res.get_json()["errors"]) == {"company"}
 
 
 def test_generate_rejects_garbage(client):

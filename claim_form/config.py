@@ -6,6 +6,7 @@ live totals and the generated PDF can never disagree.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
@@ -15,15 +16,41 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 APP_ID = "dbt-claim-form"
 
 # --------------------------------------------------------------------------
-# Company / form identity (printed exactly as on the paper form)
+# Companies / form identity (printed exactly as on the paper form)
 # --------------------------------------------------------------------------
-COMPANY_NAME = "DBT TECHNOLOGIES SDN BHD"
-COMPANY_REG_NO = "(Co. No. 1061917-U)"
+STATIC_DIR = BASE_DIR / "static"
+
+
+@dataclass(frozen=True)
+class Company:
+    """A company a claim can be made for (chosen before filling in the form)."""
+
+    key: str          # stored in drafts and sent by the browser - do not rename
+    name: str         # letterhead
+    reg_no: str       # letterhead, small print after the name
+    file_prefix: str  # <prefix>_Claim_<name>_<MMYYYY>.pdf
+    logo: str = ""    # image under static/; empty = the DBT vector logo (logo.py)
+
+    @property
+    def logo_file(self) -> Path | None:
+        return STATIC_DIR / self.logo if self.logo else None
+
+
+# Shown in this order on the "Select company" step.
+COMPANIES = (
+    Company("dbt", "DBT TECHNOLOGIES SDN BHD", "(Co. No. 1061917-U)", "DBT"),
+    Company("posh_paradise", "POSH PARADISE SDN BHD", "(1085052-K)", "POSH_PARADISE",
+            logo="img/companies/posh-paradise.png"),
+    Company("access_jewel", "ACCESS JEWEL SDN BHD", "(930045-H)", "ACCESS_JEWEL",
+            logo="img/companies/access-jewel.png"),
+)
+COMPANY_BY_KEY = {c.key: c for c in COMPANIES}
+
 FORM_TITLE = "TRAVELLING & ENTERTAINMENT CLAIM FORM"
 
-# Drop the official logo here (transparent PNG preferred) and it will be used
-# instead of the built-in vector replica.
-LOGO_FILE = BASE_DIR / "static" / "img" / "company-logo.png"
+# Drop the official DBT logo here (transparent PNG preferred) and it will be
+# printed instead of the built-in vector replica.
+LOGO_FILE = STATIC_DIR / "img" / "company-logo.png"
 
 # Arial is what the original (Excel-exported) form uses. If the files are not
 # present the renderer falls back to Helvetica, which has identical metrics.
@@ -184,6 +211,10 @@ def field_def(section: str, key: str) -> dict:
 def client_config() -> dict:
     """The subset of configuration the browser needs (JSON-serialisable)."""
     return {
+        "companies": [
+            {"key": c.key, "name": c.name, "regNo": c.reg_no, "logo": c.logo}
+            for c in COMPANIES
+        ],
         "months": MONTHS,
         "rates": {
             "motorcycle": str(MOTORCYCLE_RATE),

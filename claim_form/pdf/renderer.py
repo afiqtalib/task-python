@@ -1,5 +1,7 @@
 """Pixel-faithful replica of the DBT Technologies T&E claim form.
 
+The other companies use the same form with their own letterhead.
+
 Coordinates below are measured on the reference document rendered at
 918 x 1298 px (A4 portrait) and converted to PDF points by :class:`Pen`.
 Keeping the numbers in reference pixels makes every line, column and text
@@ -157,9 +159,19 @@ T_TOTAL_BOTTOM = T_BODY_BOTTOM + T_ROW_H               # 769.5
 
 LOGO_CENTER = (221.5, 80.0)  # reference px
 LOGO_WIDTH = 36.0            # reference px (width of the logo's background box)
+IMAGE_LOGO_BOX = (195.0, 60.0, 262.0, 124.0)  # reference px: image logos are fitted inside
 
 
-def _draw_logo(pen: Pen) -> None:
+def _draw_logo(pen: Pen, company: config.Company) -> None:
+    if company.logo_file:
+        x1, y1, x2, y2 = IMAGE_LOGO_BOX
+        pen.c.drawImage(str(company.logo_file), pen.x(x1), pen.y(y2), (x2 - x1) * SX, (y2 - y1) * SY,
+                        preserveAspectRatio=True, anchor="c")
+    else:
+        _draw_dbt_logo(pen)
+
+
+def _draw_dbt_logo(pen: Pen) -> None:
     scale = LOGO_WIDTH / (2 * logo.HALF_W)  # reference px per logo unit
     cx, cy = LOGO_CENTER
     half_w, half_h = logo.HALF_W * scale, logo.BOX_HALF_H * scale
@@ -189,10 +201,10 @@ def _draw_logo(pen: Pen) -> None:
 
 
 def _letterhead(pen: Pen, claim: Claim) -> None:
-    _draw_logo(pen)
+    _draw_logo(pen, claim.company)
     baseline = pen.y(95.0) - FS_TITLE * CAP_CENTER
-    end = pen.text_at(config.COMPANY_NAME, 274.0, baseline, FS_TITLE, pen.bold)
-    pen.text_at(config.COMPANY_REG_NO, end + 4.0, baseline, FS_REG_NO, pen.regular)
+    end = pen.text_at(claim.company.name, 274.0, baseline, FS_TITLE, pen.bold)
+    pen.text_at(claim.company.reg_no, end + 4.0, baseline, FS_REG_NO, pen.regular)
     pen.hline(LEFT, RIGHT, 134.0)
 
     pen.band(134.0, 156.0, config.FORM_TITLE)

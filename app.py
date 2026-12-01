@@ -4,6 +4,7 @@ Run:  python app.py      (or run.bat on Windows)
 Then open http://127.0.0.1:5000
 
 Flow
+  0. the user selects a company (config.COMPANIES); it is sent with the form data
   1. POST /api/generate  form data            -> claim PDF (shown inline, not downloaded)
   2. POST /api/merge     form data + proofs   -> claim PDF + attachments, as a download
 """
@@ -58,7 +59,7 @@ def create_app() -> Flask:
 
     @app.get("/logo.svg")
     def logo_svg():
-        """Company logo - same vector geometry as printed on the PDF."""
+        """DBT logo - same vector geometry as printed on the PDF."""
         return Response(logo.svg(), mimetype="image/svg+xml", headers={"Cache-Control": "no-cache"})
 
     @app.get("/api/ping")
