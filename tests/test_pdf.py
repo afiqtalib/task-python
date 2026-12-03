@@ -5,7 +5,10 @@ import pytest
 from PIL import Image, ImageDraw
 from pypdf import PdfReader
 
-from claim_form import build_claim_pdf, config, parse_claim
+from reportlab.lib.colors import HexColor
+from reportlab.lib.rl_accel import fp_str
+
+from claim_form import build_claim_pdf, config, parse_claim, vector_logo
 from claim_form.pdf.attachments import Attachment
 
 
@@ -57,13 +60,11 @@ def test_letterhead_is_the_selected_company(sample, company, monkeypatch, tmp_pa
             if other is not company:
                 assert other.name not in text and other.reg_no not in text
 
-        images = [image.image for image in page.images]
-        if company.logo_file:
-            with Image.open(company.logo_file) as logo:
-                assert [i.size for i in images] == [logo.size]
-                assert images[0].convert("RGB").tobytes() == logo.convert("RGB").tobytes()
-        else:
-            assert images == []  # DBT's logo is drawn as vectors
+        assert len(page.images) == 0  # every logo is drawn as vectors
+        if company.logo_file:     # ... in each of its shapes' colours
+            content = page.get_contents().get_data().decode("latin-1")
+            for shape in vector_logo.load(company.logo_file).shapes:
+                assert f"{fp_str(*HexColor(shape.fill).rgb())} rg" in content, shape.fill
 
 
 def test_travel_sheet_is_optional(sample):

@@ -52,7 +52,7 @@ PDF pages: 1 main form · 2 entertainment / toll & parking / subsistence / misce
 | `CAR_RATE` / `CAR_RATE_TIER_KM` | RM 0.70/km, first 300 km | as printed on the form |
 | `CAR_RATE_BEYOND_TIER` | RM 0.70/km | **not stated on the form — confirm with HR** |
 | `CAPACITY` | 23 / 5 / 23 / 4 / 11 lines | rows on the printed form, per section |
-| `COMPANIES` | DBT, Posh Paradise, Access Jewel | letterhead name, registration no., file name prefix, logo (`static/img/companies/`) |
+| `COMPANIES` | DBT, Posh Paradise, Access Jewel | letterhead name, registration no., file name prefix, logo (`static/img/companies/*.svg`, flat-colour vectors traced from the original PNGs; drawn as vectors on the PDF) |
 | `LOGO_FILE` | `static/img/company-logo.png` | optional, DBT only; by default the vector logo in `claim_form/logo.py` is drawn |
 
 ## Project layout
@@ -62,6 +62,7 @@ app.py                     Flask routes: /, /api/sample, /api/generate, /api/mer
 claim_form/config.py       companies, rates, capacities, field limits (shared by UI and PDF)
 claim_form/models.py       validation + Decimal calculations (ROUND_HALF_UP)
 claim_form/logo.py         DBT logo geometry (PDF, page header, favicon)
+claim_form/vector_logo.py  draws the other companies' SVG logos on the PDF
 claim_form/pdf/renderer.py the 1:1 form layout (ReportLab, Arial)
 claim_form/pdf/attachments.py  proof upload checks, image->page, merge (pypdf)
 templates/, static/        the web form (plain HTML/CSS/JS, no build step)

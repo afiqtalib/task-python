@@ -29,7 +29,7 @@ class Company:
     name: str         # letterhead
     reg_no: str       # letterhead, small print after the name
     file_prefix: str  # <prefix>_Claim_<name>_<MMYYYY>.pdf
-    logo: str = ""    # image under static/; empty = the DBT vector logo (logo.py)
+    logo: str = ""    # SVG under static/ (see vector_logo.py); empty = the DBT vector logo (logo.py)
 
     @property
     def logo_file(self) -> Path | None:
@@ -40,9 +40,9 @@ class Company:
 COMPANIES = (
     Company("dbt", "DBT TECHNOLOGIES SDN BHD", "(Co. No. 1061917-U)", "DBT"),
     Company("posh_paradise", "POSH PARADISE SDN BHD", "(1085052-K)", "POSH_PARADISE",
-            logo="img/companies/posh-paradise.png"),
+            logo="img/companies/posh-paradise.svg"),
     Company("access_jewel", "ACCESS JEWEL SDN BHD", "(930045-H)", "ACCESS_JEWEL",
-            logo="img/companies/access-jewel.png"),
+            logo="img/companies/access-jewel.svg"),
 )
 COMPANY_BY_KEY = {c.key: c for c in COMPANIES}
 

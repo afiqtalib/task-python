@@ -23,7 +23,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen.canvas import Canvas
 
-from .. import config, logo
+from .. import config, logo, vector_logo
 from ..formatting import (
     fmt_date,
     fmt_km_cell,
@@ -159,14 +159,14 @@ T_TOTAL_BOTTOM = T_BODY_BOTTOM + T_ROW_H               # 769.5
 
 LOGO_CENTER = (221.5, 80.0)  # reference px
 LOGO_WIDTH = 36.0            # reference px (width of the logo's background box)
-IMAGE_LOGO_BOX = (195.0, 60.0, 262.0, 124.0)  # reference px: image logos are fitted inside
+SVG_LOGO_BOX = (195.0, 60.0, 262.0, 124.0)  # reference px: the other companies' logos are fitted inside
 
 
 def _draw_logo(pen: Pen, company: config.Company) -> None:
     if company.logo_file:
-        x1, y1, x2, y2 = IMAGE_LOGO_BOX
-        pen.c.drawImage(str(company.logo_file), pen.x(x1), pen.y(y2), (x2 - x1) * SX, (y2 - y1) * SY,
-                        preserveAspectRatio=True, anchor="c")
+        x1, y1, x2, y2 = SVG_LOGO_BOX
+        vector_logo.draw(pen.c, vector_logo.load(company.logo_file), pen.x(x1), pen.y(y2),
+                         (x2 - x1) * SX, (y2 - y1) * SY)
     else:
         _draw_dbt_logo(pen)
 
