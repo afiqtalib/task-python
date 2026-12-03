@@ -22,6 +22,29 @@ def test_sample_totals(sample):
 
 
 @pytest.mark.parametrize(
+    "key, name, filename",
+    [
+        ("dbt", "DBT TECHNOLOGIES SDN BHD", "DBT_Claim_MUHAMMAD_102026.pdf"),
+        ("posh_paradise", "POSH PARADISE SDN BHD", "POSH_PARADISE_Claim_MUHAMMAD_102026.pdf"),
+        ("access_jewel", "ACCESS JEWEL SDN BHD", "ACCESS_JEWEL_Claim_MUHAMMAD_102026.pdf"),
+    ],
+)
+def test_company_selection(sample, key, name, filename):
+    sample["company"] = key
+    claim = parse_claim(sample)
+    assert claim.company.name == name
+    assert claim.filename == filename
+
+
+@pytest.mark.parametrize("value", [None, "", "unknown", "DBT TECHNOLOGIES SDN BHD", ["dbt"], {"key": "dbt"}])
+def test_company_is_required(sample, value):
+    sample["company"] = value
+    with pytest.raises(ValidationError) as exc:
+        parse_claim(sample)
+    assert set(exc.value.errors) == {"company"}
+
+
+@pytest.mark.parametrize(
     "km, vehicle, expected",
     [
         ("147", "motorcycle", "73.50"),

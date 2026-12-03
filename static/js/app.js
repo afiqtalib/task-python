@@ -1,7 +1,8 @@
 /* DBT T&E Claim Form - browser logic (vanilla JS, no build step).
  *
- * Flow: 1) fill in  ->  2) Generate claim (PDF preview, no download)
- *       ->  3) attach proofs, drag to reorder  ->  Merge & download
+ * Flow: 1) select company  ->  2) fill in
+ *       ->  3) Generate claim (PDF preview, no download)
+ *       ->  4) attach proofs, drag to reorder  ->  Merge & download
  *
  * Money and distance are handled as integers of 1/100 so the live totals use
  * exactly the same arithmetic (ROUND_HALF_UP) as the server's Decimal code.
@@ -115,6 +116,59 @@
     $('#toasts').append(node);
     setTimeout(() => node.remove(), timeout ?? (type === 'error' ? 8000 : action ? 6500 : 4000));
   }
+
+  // ---------------------------------------------------------------- company
+  const companyCards = $$('.company-card');
+  const APP_LOGO = $('#brand-logo').src; // shown until a company is selected
+  const companyDef = (key) => CFG.companies.find((c) => c.key === key) || null;
+  let company = ''; // key of the selected company, '' = not chosen yet
+
+  function setCompany(key) {
+    const def = companyDef(key);
+    company = def ? def.key : '';
+    let logo = APP_LOGO;
+    for (const card of companyCards) {
+      const selected = card.dataset.company === company;
+      card.setAttribute('aria-pressed', String(selected));
+      if (selected) logo = $('img', card).src;
+    }
+    $('#brand-logo').src = logo;
+    $('#company-logo').src = logo;
+    $('#brand-sub').textContent = def ? def.name : 'Travelling & Entertainment';
+    $('#company-name').textContent = def ? def.name : '';
+    $('#company-reg').textContent = def ? def.regNo : '';
+    document.title = def ? `Claim Form · ${def.name}` : 'Claim Form';
+    if (def) $('[data-error-for="company"]').hidden = true;
+  }
+
+  const pickingCompany = () => document.body.dataset.view === 'company';
+
+  /** Show the claim, or the company step (always, until a company is selected). */
+  function showView(view) {
+    document.body.dataset.view = company ? view : 'company';
+    $('#btn-company-back').hidden = !company;
+    updateStep();
+    window.scrollTo({ top: 0 });
+  }
+
+  function pickCompany() {
+    showView('company');
+    (companyCards.find((c) => c.dataset.company === company) || companyCards[0]).focus();
+  }
+
+  function backToClaim() {
+    showView('claim');
+    (field('name').value ? $('#btn-company-change') : field('name')).focus({ preventScroll: true });
+  }
+
+  companyCards.forEach((card) => card.addEventListener('click', () => {
+    setCompany(card.dataset.company);
+    onChange();
+    saveDraft(); // now, not delayed: a quick reload must not bring back the previous company
+    backToClaim();
+  }));
+  $('#btn-company-change').addEventListener('click', pickCompany);
+  $('#btn-company-back').addEventListener('click', backToClaim);
 
   // ------------------------------------------------------ line-item sections
   const sections = {};
@@ -319,6 +373,7 @@
       general.push(message);
     }
     refresh();
+    if (errors.company) showView('company');
     const count = Object.keys(errors).length - general.length;
     const parts = [...general];
     if (count) parts.push(`Please fix ${count} highlighted ${count === 1 ? 'item' : 'items'}.`);
@@ -516,6 +571,7 @@
       const img = new Image();
       img.onload = () => {
         const { width, height } = this.size.width ? this.size : this.wrap.getBoundingClientRect();
+        if (!width || !height) return; // not on screen yet (company step): resize() paints it later
         const pad = 10;
         const scale = Math.min((width - pad * 2) / img.width, (height - pad * 2) / img.height, 1.5);
         const w = img.width * scale;
@@ -640,7 +696,7 @@
       list.replaceChildren(...items.map(renderItem));
       $('#att-count').textContent = `${items.length} file${items.length === 1 ? '' : 's'}`;
       if (!items.some((i) => i.error)) $('[data-error-for="attachments"]').hidden = true;
-      if (result.snapshot) setStep(items.length ? 3 : 2);
+      updateStep();
     }
 
     // ---- pick / drop files
@@ -753,6 +809,7 @@
   // ----------------------------------------------------- collect / apply
   function collect() {
     const data = {
+      company,
       name: field('name').value.trim(),
       dept: field('dept').value.trim(),
       month: Number(field('month').value),
@@ -770,7 +827,7 @@
   function blankClaim() {
     const now = new Date();
     return {
-      name: '', dept: '', month: now.getMonth() + 1, year: now.getFullYear(),
+      company: '', name: '', dept: '', month: now.getMonth() + 1, year: now.getFullYear(),
       vehicle_no: '', vehicle_model: '', vehicle_type: 'motorcycle',
       travel: [{ start: '09:00', finish: '18:00' }],
       entertainment: [], parking: [], subsistence: [], misc: [],
@@ -781,6 +838,7 @@
 
   function apply(data, { keepSignature = false } = {}) {
     const now = new Date();
+    setCompany(data.company);
     for (const name of ['name', 'dept', 'vehicle_no', 'vehicle_model']) field(name).value = data[name] ?? '';
     field('month').value = String(data.month || now.getMonth() + 1);
     field('year').value = String(data.year || now.getFullYear());
@@ -831,7 +889,10 @@
   // --------------------------------------------- generate / review / merge
   const result = { blob: null, url: null, filename: '', snapshot: null };
 
-  function setStep(step) {
+  function updateStep() {
+    let step = 2;
+    if (pickingCompany()) step = 1;
+    else if (result.snapshot) step = attachments.items.length ? 4 : 3;
     $$('.stepper .step').forEach((li) => {
       const n = Number(li.dataset.step);
       li.classList.toggle('is-active', n === step);
@@ -929,7 +990,7 @@
     $('#preview').src = `${result.url}#view=FitH`;
     $('#result').hidden = false;
     updateStale();
-    setStep(attachments.items.length ? 3 : 2);
+    updateStep();
     requestAnimationFrame(() => $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' }));
     toast('Claim generated. Review it below, then attach your proofs and merge.', 'success');
   }
@@ -964,7 +1025,7 @@
     Object.assign(result, { blob: null, url: null, filename: '', snapshot: null });
     $('#preview').removeAttribute('src');
     $('#result').hidden = true;
-    setStep(1);
+    updateStep();
   }
 
   // ------------------------------------------------------------- wiring
@@ -1007,7 +1068,7 @@
   actionButtons('download-claim').forEach((b) => b.addEventListener('click', downloadClaimOnly));
 
   document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); generateClaim(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !pickingCompany()) { e.preventDefault(); generateClaim(); }
   });
 
   $('#btn-sample').addEventListener('click', async () => {
@@ -1015,8 +1076,9 @@
     try {
       const res = await fetch('/api/sample');
       if (!res.ok) throw new Error(String(res.status));
-      apply(await res.json(), { keepSignature: true });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const sample = await res.json();
+      apply({ ...sample, company: company || sample.company }, { keepSignature: true });
+      showView('claim');
       toast('Sample data loaded. Click “Generate claim” to see the PDF.', 'success');
     } catch {
       toast('Could not load the sample data.', 'error');
@@ -1028,7 +1090,8 @@
     attachments.clear();
     resetResult();
     apply(blankClaim());
-    toast('Form cleared.', 'info');
+    pickCompany();
+    toast('Form cleared. Select the company for the next claim.', 'info');
   });
 
   window.addEventListener('beforeunload', (e) => {
@@ -1039,9 +1102,12 @@
   const draft = loadDraft();
   if (draft) {
     apply(draft);
-    if (hasContent()) toast('Your saved draft was restored.', 'info');
+    if (hasContent()) {
+      toast(`Your saved draft was restored.${company ? '' : ' Select the company to continue.'}`, 'info');
+    }
   } else {
     apply(blankClaim());
   }
+  showView('claim'); // stays on the company step until one is selected
   if (new URLSearchParams(window.location.search).has('sample')) $('#btn-sample').click();
 })();
