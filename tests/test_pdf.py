@@ -1,10 +1,14 @@
 import base64
 import io
 
+import pytest
 from PIL import Image, ImageDraw
 from pypdf import PdfReader
 
-from claim_form import build_claim_pdf, parse_claim
+from reportlab.lib.colors import HexColor
+from reportlab.lib.rl_accel import fp_str
+
+from claim_form import build_claim_pdf, config, parse_claim, vector_logo
 from claim_form.pdf.attachments import Attachment
 
 
@@ -41,6 +45,26 @@ def test_sample_pdf_content(sample):
     p3 = pages[2]
     for expected in ["CAR@1st 300Km X RM 0.70 per Km", "MOTORCYCLE X RM0.50 per Km", "51.00", "25.50"]:
         assert expected in p3, expected
+
+
+@pytest.mark.parametrize("company", config.COMPANIES, ids=lambda c: c.key)
+def test_letterhead_is_the_selected_company(sample, company, monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "LOGO_FILE", tmp_path / "none.png")  # no optional DBT logo image
+    sample["company"] = company.key
+    reader = PdfReader(io.BytesIO(build_claim_pdf(parse_claim(sample))))
+    for index in (0, 2):  # the pages with a letterhead
+        page = reader.pages[index]
+        text = page.extract_text()
+        assert company.name in text and company.reg_no in text
+        for other in config.COMPANIES:
+            if other is not company:
+                assert other.name not in text and other.reg_no not in text
+
+        assert len(page.images) == 0  # every logo is drawn as vectors
+        if company.logo_file:     # ... in each of its shapes' colours
+            content = page.get_contents().get_data().decode("latin-1")
+            for shape in vector_logo.load(company.logo_file).shapes:
+                assert f"{fp_str(*HexColor(shape.fill).rgb())} rg" in content, shape.fill
 
 
 def test_travel_sheet_is_optional(sample):

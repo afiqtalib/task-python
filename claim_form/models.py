@@ -63,6 +63,7 @@ class ExpenseEntry:
 
 @dataclass
 class Claim:
+    company: config.Company
     name: str
     dept: str
     month: int
@@ -129,7 +130,7 @@ class Claim:
     @property
     def filename(self) -> str:
         slug = re.sub(r"[^A-Za-z0-9]+", "_", self.name).strip("_") or "Claim"
-        return f"DBT_Claim_{slug}_{self.month:02d}{self.year}.pdf"
+        return f"{self.company.file_prefix}_Claim_{slug}_{self.month:02d}{self.year}.pdf"
 
 
 # ---------------------------------------------------------------------------
@@ -288,6 +289,10 @@ def parse_claim(payload: Any) -> Claim:
         label, max_len = config.HEADER_FIELDS[key]
         return p.text(payload.get(key), key, label, max_len=max_len, required=required, upper=True)
 
+    company = config.COMPANY_BY_KEY.get(_Parser._raw(payload.get("company")))
+    if company is None:
+        p.error("company", "Select the company this claim is for.")
+
     name = header("name")
     dept = header("dept")
     month = p.integer(payload.get("month"), "month", "Month", 1, 12)
@@ -330,6 +335,7 @@ def parse_claim(payload: Any) -> Claim:
         raise ValidationError(p.errors)
 
     return Claim(
+        company=company,
         name=name,
         dept=dept,
         month=month,

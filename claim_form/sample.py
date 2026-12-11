@@ -4,6 +4,7 @@ from __future__ import annotations
 _DBKL_TRAINING = "Office > Institut Latihan Dewan Bandaraya Kuala Lumpur > Office"
 
 SAMPLE_CLAIM = {
+    "company": "dbt",
     "name": "MUHAMMAD",
     "dept": "EPPP",
     "month": 10,
